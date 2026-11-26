@@ -35,6 +35,7 @@ label{display:block;font-size:12px;color:var(--mu);margin-bottom:9px}select,inpu
 .accs{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-bottom:10px}.accs div{background:var(--p2);border-radius:10px;padding:9px;text-align:center;font-size:12px;color:var(--mu)}.accs b{display:block;font-size:24px;color:var(--tx)}.nav{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin:9px 0}.nav button{font-size:17px;padding:8px;background:var(--p2);color:var(--tx);border:1px solid var(--bd);border-radius:9px;cursor:pointer}
 .cnt{display:grid;grid-template-columns:1fr 36px 36px;gap:3px 6px;font-size:12px;margin-top:10px;align-items:center}.cnt b{text-align:center}
 .hrow{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px;background:var(--p2);border-radius:10px;margin-bottom:8px;font-size:13px}.chip{display:inline-block;padding:2px 9px;border-radius:20px;font-size:11px;font-weight:800;margin-inline-end:6px}
+body[data-th=green]{--lt:#eeeed2;--dk:#769656}body[data-th=blue]{--lt:#dee3e6;--dk:#8ca2ad}body[data-th=gray]{--lt:#ebebeb;--dk:#9b9b9b}.cap{display:flex;align-items:center;height:16px}.cap svg{width:16px;height:16px;margin-inline-end:-5px}.cap em{font-style:normal;font-size:11px;color:var(--mu);margin-inline-start:9px}
 @media(max-width:900px){.layout{grid-template-columns:minmax(0,1fr);max-width:720px;margin:auto}}@media(max-width:520px){h1{font-size:18px}.clk{font-size:17px;min-width:74px}.big{font-size:30px}}
 </style>
 </head>
@@ -48,11 +49,11 @@ label{display:block;font-size:12px;color:var(--mu);margin-bottom:9px}select,inpu
 <nav class="tabs"><button id="tPlay" class="on">لعب</button><button id="tHist">سجل المباريات</button></nav></header>
 <main class="layout">
 <section>
- <div class="pc"><div class="who"><i class="av" id="topAv"></i><div><b id="topName"></b><small id="topSub"></small></div></div><div class="clk" id="topClk"></div></div>
+ <div class="pc"><div class="who"><i class="av" id="topAv"></i><div><b id="topName"></b><small id="topSub"></small><div class="cap" id="topCap"></div></div></div><div class="clk" id="topClk"></div></div>
  <div class="bwrap"><div class="bframe"><div class="board" id="board"></div><div class="idle" id="idle">اختار طريقة اللعب من الجنب<br>وابدأ مباراتك ♟</div>
   <div class="promo hidden" id="promo"><div class="pbox"><b>اختار الترقية</b><div class="po" id="po"></div><button class="btn" id="pcancel">إلغاء</button></div></div></div>
   <div class="evalbar hidden" id="evalbar"><div id="evalFill"></div><span id="evalTxt"></span></div></div>
- <div class="pc" style="margin:9px 0 0"><div class="who"><i class="av" id="botAv"></i><div><b id="botName"></b><small id="botSub"></small></div></div><div class="clk" id="botClk"></div></div>
+ <div class="pc" style="margin:9px 0 0"><div class="who"><i class="av" id="botAv"></i><div><b id="botName"></b><small id="botSub"></small><div class="cap" id="botCap"></div></div></div><div class="clk" id="botClk"></div></div>
  <div class="foot"><button id="flipBtn">↻ تدوير الرقعة</button><button id="clrBtn">مسح الأسهم</button><span class="mu">Shift أو كليك يمين + سحب لرسم سهم</span></div>
 </section>
 <aside class="side">
@@ -68,10 +69,11 @@ label{display:block;font-size:12px;color:var(--mu);margin-bottom:9px}select,inpu
   <div id="fLoc" class="hidden"><button class="btn pri" id="goLoc" style="width:100%">ابدأ على نفس الجهاز</button></div>
  </div>
  <div class="card hidden" id="gPanel"><div class="stt" id="gStatus"></div>
-  <div class="grid2"><button id="undoBtn">↶ تراجع</button><button id="resBtn">استسلام</button><button id="drawBtn">عرض تعادل</button><button id="claimBtn" class="hidden">طلب تعادل</button></div>
+  <div class="grid2"><button id="undoBtn">↶ تراجع</button><button id="resBtn">استسلام</button><button id="drawBtn">عرض تعادل</button><button id="hintBtn">💡 تلميح</button><button id="claimBtn" class="hidden">طلب تعادل</button></div>
   <div class="moves" id="moves"></div><div class="grid2"><button id="cpBtn">نسخ PGN</button><button id="dlBtn">حفظ PGN</button></div>
   <div class="over hidden" id="overBox"><b id="ovT"></b><div id="ovElo" class="mu"></div><div class="grid2"><button class="pri" id="revBtn">مراجعة المباراة</button><button id="rematchBtn">ريماتش</button></div><button class="btn" id="againBtn" style="width:100%">مباراة جديدة</button></div></div>
 </div>
+<div class="card" id="setCard"><div class="row"><label>شكل الرقعة<select id="th"><option value="brown">خشبي</option><option value="green">أخضر</option><option value="blue">أزرق</option><option value="gray">رمادي</option></select></label><label>الصوت<select id="snd"><option value="1">شغال</option><option value="0">مقفول</option></select></label></div></div>
 <div id="vHist" class="card hidden"></div>
 <div id="vRev" class="card hidden"></div>
 </aside></main></div>
@@ -162,19 +164,19 @@ return{end:0,chk,claim:rep>=3?'تكرار ثلاث مرات':s.half>=100?'قاع
 function replay(us){let s=parseFen(START_FEN);const pos=[s],m=[],sans=[];for(const u of us){const mv=legalMoves(s).find(x=>uci(x)===u);if(!mv)break;sans.push(san(s,mv));s=makeState(s,mv);pos.push(s);m.push(mv)}return{pos,m,sans}}
 /* ---------- game flow ---------- */
 function abandon(){if(G.on&&!G.over&&G.mode==='bot'&&G.mv.length>=2)finish(G.my===1?'b':'w','انسحاب من المباراة')}
-function startGame(o){abandon();G.gid++;G.mode=o.mode;G.my=o.my;if(o.lvl)G.lvl=o.lvl;G.tc=o.tc;G.s=parseFen(START_FEN);G.pos=[G.s];G.mv=[];G.sel=-1;G.tg=[];G.last=null;G.arr=[];G.over=null;G.on=true;G.eid=0;G.ori=(G.mode==='local'||G.my===1)?'w':'b';
+function startGame(o){abandon();G.gid++;G.mode=o.mode;G.my=o.my;if(o.lvl)G.lvl=o.lvl;G.tc=o.tc;G.s=parseFen(START_FEN);G.pos=[G.s];G.mv=[];G.sel=-1;G.tg=[];G.last=null;G.arr=[];G.over=null;G.on=true;G.eid=0;G.hinted=0;G.ori=(G.mode==='local'||G.my===1)?'w':'b';
 const v=o.tc.split('+').map(Number);C.en=v[0]>0;C.w=C.b=v[0]*6e4;C.inc=v[1]*1000;C.last=Date.now();view='play';renderAll();if(G.mode==='bot')botTurn()}
 function toLobby(){abandon();G.on=false;G.mode='';G.over=null;G.gid++;G.s=parseFen(START_FEN);G.pos=[G.s];G.mv=[];G.last=null;G.arr=[];G.sel=-1;G.tg=[];G.ori='w';C.w=C.b=6e5;renderAll()}
 function finish(res,why){if(G.over)return;const t=res==='d'?'تعادل':res==='w'?'فاز الأبيض':'فاز الأسود';let elo='',ch=null;
-if(G.mode==='bot'&&G.mv.length>=2){ch=settle(res==='d'?.5:((res==='w')===(G.my===1)?1:0));elo=`تقييمك الجديد: ${R0.elo} (${ch>=0?'+':''}${ch})`}
+if(G.mode==='bot'&&G.mv.length>=2&&!G.hinted){ch=settle(res==='d'?.5:((res==='w')===(G.my===1)?1:0));elo=`تقييمك الجديد: ${R0.elo} (${ch>=0?'+':''}${ch})`}
 G.over={res,why,text:t+' — '+why,elo};
 if(G.mv.length>0){const h=hist();G.eid=Date.now();h.unshift({id:G.eid,mode:G.mode,my:G.mode==='local'?0:G.my,res,why,u:G.mv.map(x=>x.u),ch,lv:G.mode==='bot'?LV[G.lvl].n:''});saveH(h)}
 renderAll()}
 function playMove(m,ext){const s=G.s,c=s.t,k=c===1?'w':'b',now=Date.now();
 if(C.en&&G.mv.length>0){C[k]=Math.max(0,C[k]-(now-C.last)+C.inc)}C.last=now;
-const sn=san(s,m);G.s=makeState(s,m);G.pos.push(G.s);G.mv.push({san:sn,u:uci(m),c});G.last={from:m.from,to:m.to};G.sel=-1;G.tg=[];G.arr=[];G.claim=0;
+const cap=s.b[m.to]!=='.'||m.flag==='ep',sn=san(s,m);G.s=makeState(s,m);G.pos.push(G.s);G.mv.push({san:sn,u:uci(m),c});G.last={from:m.from,to:m.to};G.sel=-1;G.tg=[];G.arr=[];G.claim=0;
 if(!ext&&G.mode==='online'&&O.conn&&O.conn.open)O.conn.send({t:'move',u:uci(m),ck:{w:C.w,b:C.b}});
-const st=status();if(st.end)finish(st.res,st.why);else renderAll();
+const st=status();if(st.end){sfx.end();finish(st.res,st.why)}else{(st.chk?sfx.chk:cap?sfx.cap:sfx.move)();renderAll()}
 if(!G.over&&G.mode==='bot'&&G.s.t!==G.my)botTurn()}
 async function botTurn(){const gid=G.gid;if(!G.on||G.over||G.mode!=='bot'||G.s.t===G.my)return;const L=LV[G.lvl],t0=Date.now();
 const r=await ask(toFen(G.s),{depth:L.depth,ms:L.ms,full:L.full});await new Promise(z=>setTimeout(z,Math.max(0,500-(Date.now()-t0))));
@@ -194,14 +196,17 @@ $('board').innerHTML=h}
 const fmt=ms=>{ms=Math.max(0,ms);const t=Math.ceil(ms/1000);return String(Math.floor(t/60)).padStart(2,'0')+':'+String(t%60).padStart(2,'0')};
 function nameOf(c){if(G.mode==='bot')return c===G.my?['أنت','ELO '+R0.elo]:['بوت '+LV[G.lvl].n,'≈ '+LV[G.lvl].r];if(G.mode==='online')return c===G.my?['أنت','متصل أونلاين']:['صاحبك','متصل أونلاين'];return c===1?['الأبيض','اللاعب الأول']:['الأسود','اللاعب الثاني']}
 function renderClocks(){const top=G.ori==='w'?-1:1;[[top,'top'],[-top,'bot']].forEach(([c,id])=>{const k=c===1?'w':'b',e=$(id+'Clk');e.textContent=C.en||!G.on?(G.on?fmt(C[k]):'--:--'):'∞';e.classList.toggle('act',G.on&&!G.over&&G.mv.length>0&&G.s.t===c);e.classList.toggle('low',C.en&&G.on&&C[k]<20000)})}
-function renderPlayers(){const top=G.ori==='w'?-1:1;[[top,'top'],[-top,'bot']].forEach(([c,id])=>{const n=G.on?nameOf(c):[c===1?'الأبيض':'الأسود',''];$(id+'Name').textContent=n[0];$(id+'Sub').textContent=n[1];const a=$(id+'Av');a.textContent=c===1?'♔':'♚';a.className='av'+(c===1?' w':'')})}
+let AC=null;function beep(f,d,t){if($('snd').value!=='1')return;try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),g=AC.createGain();o.type=t||'triangle';o.frequency.value=f;g.gain.setValueAtTime(.15,AC.currentTime);g.gain.exponentialRampToValueAtTime(.001,AC.currentTime+d);o.connect(g);g.connect(AC.destination);o.start();o.stop(AC.currentTime+d)}catch(_){}}
+const sfx={move:()=>beep(520,.08),cap:()=>beep(300,.13,'square'),chk:()=>{beep(700,.1);setTimeout(()=>beep(920,.14),90)},end:()=>{beep(440,.2);setTimeout(()=>beep(330,.3),180)}};
+function capsOf(c){const cnt={};for(let i=0;i<128;i++)if(!(i&136)&&G.s.b[i]!=='.')cnt[G.s.b[i]]=(cnt[G.s.b[i]]||0)+1;const T={p:8,n:2,b:2,r:2,q:1},V={p:1,n:3,b:3,r:5,q:9};let h='',m=0,o=0;for(const t of 'qrbnp'){const mine=c===1?t.toUpperCase():t,theirs=c===1?t:t.toUpperCase();m+=V[t]*(cnt[mine]||0);o+=V[t]*(cnt[theirs]||0);for(let k=Math.max(0,T[t]-(cnt[theirs]||0));k>0;k--)h+=pieceSvg(theirs)}return h+(m>o?`<em>+${m-o}</em>`:'')}
+function renderPlayers(){const top=G.ori==='w'?-1:1;[[top,'top'],[-top,'bot']].forEach(([c,id])=>{const n=G.on?nameOf(c):[c===1?'الأبيض':'الأسود',''];$(id+'Name').textContent=n[0];$(id+'Sub').textContent=n[1];const a=$(id+'Av');a.textContent=c===1?'♔':'♚';a.className='av'+(c===1?' w':'');$(id+'Cap').innerHTML=G.on?capsOf(c):''})}
 function movesHtml(sans,cls,cur){let h='';for(let i=0;i<sans.length;i+=2){const cell=j=>j<sans.length?`<span class="c${cur===j+1?' cur':''}" data-i="${j+1}">${cls&&cls[j]?`<i class="dt" style="background:${CL[cls[j]][1]}"></i>`:''}${sans[j]}</span>`:'<span></span>';h+=`<div class="mr"><span class="n">${i/2+1}.</span>${cell(i)}${cell(i+1)}</div>`}return h||'<div class="mu" style="text-align:center;padding:16px">لسه مفيش نقلات</div>'}
-function renderPanel(){const wide=view;$('vPlay').classList.toggle('hidden',view!=='play');$('vHist').classList.toggle('hidden',view!=='hist');$('vRev').classList.toggle('hidden',view!=='rev');
+function renderPanel(){const wide=view;$('vPlay').classList.toggle('hidden',view!=='play');$('vHist').classList.toggle('hidden',view!=='hist');$('setCard').classList.toggle('hidden',view!=='play');$('vRev').classList.toggle('hidden',view!=='rev');
 $('tPlay').classList.toggle('on',view!=='hist');$('tHist').classList.toggle('on',view==='hist');$('lobby').classList.toggle('hidden',G.on);$('gPanel').classList.toggle('hidden',!G.on);$('evalbar').classList.toggle('hidden',view!=='rev');$('idle').classList.toggle('hidden',G.on||view==='rev');
 $('eloV').textContent=R0.elo;$('eW').textContent=R0.w;$('eD').textContent=R0.d;$('eL').textContent=R0.l;$('eBar').style.width=Math.min(100,R0.g*10)+'%';$('eNote').textContent=R0.g<10?`تقييم مبدئي: مباراة ${R0.g} من 10 — التغيير الحالي حتى ±${kF(R0.g)} نقطة`:'التقييم مستقر · أعلى تقييم '+R0.peak;
 if(!G.on)return;const st=G.over?null:status();$('gStatus').textContent=G.over?G.over.text:(G.s.t===1?'دور الأبيض':'دور الأسود')+(st.chk?' — كش!':'')+(G.mode==='bot'&&G.s.t!==G.my?' (البوت بيفكر...)':'');
 $('moves').innerHTML=movesHtml(G.mv.map(x=>x.san));$('moves').scrollTop=1e5;
-$('undoBtn').classList.toggle('hidden',G.mode!=='local');$('undoBtn').disabled=!G.mv.length||!!G.over;$('resBtn').classList.toggle('hidden',!!G.over);$('drawBtn').classList.toggle('hidden',G.mode==='bot'||!!G.over);$('claimBtn').classList.toggle('hidden',!(st&&st.claim));if(st&&st.claim)$('claimBtn').textContent='طلب تعادل — '+st.claim;
+$('undoBtn').classList.toggle('hidden',G.mode!=='local');$('undoBtn').disabled=!G.mv.length||!!G.over;$('resBtn').classList.toggle('hidden',!!G.over);$('drawBtn').classList.toggle('hidden',G.mode==='bot'||!!G.over);$('hintBtn').classList.toggle('hidden',G.mode==='online'||!!G.over);$('claimBtn').classList.toggle('hidden',!(st&&st.claim));if(st&&st.claim)$('claimBtn').textContent='طلب تعادل — '+st.claim;
 $('overBox').classList.toggle('hidden',!G.over);if(G.over){$('ovT').textContent=G.over.text;$('ovElo').textContent=G.over.elo||'';$('revBtn').classList.toggle('hidden',!G.eid);$('rematchBtn').classList.toggle('hidden',G.mode==='online'&&!(O.conn&&O.conn.open))}}
 function renderAll(){renderBoard();renderPlayers();renderClocks();renderPanel();if(view==='hist')renderHist();if(view==='rev')renderRev()}
 /* ---------- input ---------- */
@@ -233,6 +238,7 @@ $('rematchBtn').onclick=()=>{if(G.mode==='online'){if(O.conn&&O.conn.open){O.con
 $('undoBtn').onclick=()=>{if(G.mode!=='local'||!G.mv.length||G.over)return;G.mv.pop();G.pos.pop();G.s=G.pos[G.pos.length-1];const l=G.mv[G.mv.length-1];G.last=l?{from:idx(l.u.slice(0,2)),to:idx(l.u.slice(2,4))}:null;G.sel=-1;G.tg=[];C.last=Date.now();renderAll()};
 $('resBtn').onclick=()=>{if(G.over||!confirm('متأكد إنك عايز تستسلم؟'))return;if(G.mode==='local'){finish(G.s.t===1?'b':'w','استسلام')}else{if(G.mode==='online'&&O.conn&&O.conn.open)O.conn.send({t:'resign'});finish(G.my===1?'b':'w','استسلام')}};
 $('drawBtn').onclick=()=>{if(G.over)return;if(G.mode==='local'){if(confirm('الاتنين متفقين على التعادل؟'))finish('d','اتفاق على التعادل')}else if(O.conn&&O.conn.open){O.conn.send({t:'draw'});$('gStatus').textContent='تم إرسال عرض التعادل...'}};
+$('hintBtn').onclick=async()=>{if(!canMove())return;if(G.mode==='bot')G.hinted=1;const r=await ask(toFen(G.s),{depth:5,ms:900});if(r&&r.best&&canMove()){G.arr=[{from:r.best.from,to:r.best.to,c:'#4fd1c5'}];renderBoard();$('gStatus').textContent=(G.mode==='bot'?'تلميح (المباراة مش هتأثر على تقييمك): ':'تلميح: ')+san(G.s,r.best)}};
 $('claimBtn').onclick=()=>{const st=status();if(st.claim)finish('d',st.claim)};
 function pgn(){const r=G.over?(G.over.res==='w'?'1-0':G.over.res==='b'?'0-1':'1/2-1/2'):'*';let o=`[Event "Chess Club"]\n[White "White"]\n[Black "Black"]\n[Result "${r}"]\n\n`;G.mv.forEach((m,i)=>{if(i%2===0)o+=(i/2+1)+'. ';o+=m.san+' '});return o+r}
 $('cpBtn').onclick=async()=>{try{await navigator.clipboard.writeText(pgn());$('cpBtn').textContent='اتنسخ ✓'}catch(_){prompt('PGN',pgn())}setTimeout(()=>$('cpBtn').textContent='نسخ PGN',1400)};
@@ -253,7 +259,7 @@ function wire(c){c.on('data',d=>{if(!d||typeof d!=='object')return;
 if(d.t==='start'&&!O.host){$('tc').value=d.tc;startGame({mode:'online',my:d.hostWhite?-1:1,tc:d.tc})}
 else if(d.t==='move'&&G.on&&!G.over&&G.s.t!==G.my){const m=legalMoves(G.s).find(x=>uci(x)===d.u);if(m){playMove(m,true);if(d.ck&&isFinite(d.ck.w)&&isFinite(d.ck.b)){C.w=d.ck.w;C.b=d.ck.b;C.last=Date.now()}renderClocks()}}
 else if(d.t==='resign')finish(G.my===1?'w':'b','صاحبك استسلم');else if(d.t==='flag')finish(G.my===1?'w':'b','انتهى وقت صاحبك');
-else if(d.t==='draw'){if(confirm('صاحبك بيعرض تعادل. موافق؟')){c.send({t:'drawYes'});finish('d','اتفاق على التعادل')}}else if(d.t==='drawYes')finish('d','اتفاق على التعادل');
+else if(d.t==='draw'){if(confirm('صاحبك بيعرض تعادل. موافق؟')){c.send({t:'drawYes'});finish('d','اتفاق على التعادل')}else c.send({t:'drawNo'})}else if(d.t==='drawNo'){$('gStatus').textContent='صاحبك رفض عرض التعادل'}else if(d.t==='drawYes')finish('d','اتفاق على التعادل');
 else if(d.t==='rematch'){if(confirm('صاحبك عايز ريماتش. موافق؟')){c.send({t:'rematchYes'});startGame({mode:'online',my:-G.my,tc:G.tc})}}else if(d.t==='rematchYes')startGame({mode:'online',my:-G.my,tc:G.tc})});
 c.on('close',()=>{O.conn=null;msg('صاحبك خرج من المباراة.');if(G.on&&!G.over)$('gStatus').textContent='صاحبك فصل الاتصال';renderPanel()})}
 $('mkRoom').onclick=mkRoom;$('joinBtn').onclick=()=>joinRoom();$('leaveBtn').onclick=()=>{cleanup();msg('تم إلغاء الاتصال.');$('inv').classList.add('hidden')};
@@ -287,6 +293,8 @@ function backRev(){revTok++;RV=null;view='hist';G.ori=G.on&&G.mode!=='local'&&G.
 $('vRev').onclick=e=>{const b=e.target.closest('button[data-n]'),c=e.target.closest('[data-i]');if(b){const v=+b.dataset.n;goto(v===0?0:v===9?1e3:RV.i+v)}else if(c)goto(+c.dataset.i);else if(e.target.closest('#gr')){const r=$('gr').getBoundingClientRect();goto(Math.round((e.clientX-r.left)/r.width*(RV.pos.length-1)))}};
 document.addEventListener('keydown',e=>{if(view!=='rev'||!RV||!RV.rev)return;if(e.key==='ArrowRight')goto(RV.i+1);else if(e.key==='ArrowLeft')goto(RV.i-1);else if(e.key==='Home')goto(0);else if(e.key==='End')goto(1e3)});
 addEventListener('beforeunload',abandon);
+const ST=ld('cc_set',{th:'brown',snd:'1'});$('th').value=ST.th;$('snd').value=ST.snd;document.body.dataset.th=ST.th;
+$('th').onchange=$('snd').onchange=()=>{ST.th=$('th').value;ST.snd=$('snd').value;document.body.dataset.th=ST.th;try{localStorage.setItem('cc_set',JSON.stringify(ST))}catch(_){}};
 /* ---------- boot ---------- */
 const rid=new URLSearchParams(location.search).get('room');
 renderAll();
