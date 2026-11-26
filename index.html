@@ -188,8 +188,9 @@ const cap=s.b[m.to]!=='.'||m.flag==='ep',sn=san(s,m);G.s=makeState(s,m);G.pos.pu
 if(!ext&&G.mode==='online'&&O.conn&&O.conn.open)O.conn.send({t:'move',u:uci(m),ck:{w:C.w,b:C.b}});
 const st=status();if(st.end){sfx.end();finish(st.res,st.why)}else{(st.chk?sfx.chk:cap?sfx.cap:sfx.move)();renderAll()}
 if(!G.over&&G.mode==='bot'&&G.s.t!==G.my)botTurn();if(!G.over&&G.pm&&G.s.t===G.my){const pm=G.pm;G.pm=null;const mm=legalMoves(G.s).find(x=>x.from===pm.from&&x.to===pm.to&&(x.promotion||'')===pm.promotion);if(mm)setTimeout(()=>{if(canMove())playMove(mm,false)},120)}}
+function thinkTime(){const c=catOf(G.tc)||'rapid',r={bullet:[300,1100],blitz:[900,3200],rapid:[1800,6500]}[c];let t=r[0]+Math.random()*(r[1]-r[0]);if(G.mv.length<6)t*=.5;if(Math.random()<.12)t*=1.8;if(C.en){const rem=G.my===1?C.b:C.w;t=Math.min(t,Math.max(250,rem*.08))}return t}
 async function botTurn(){const gid=G.gid;if(!G.on||G.over||G.mode!=='bot'||G.s.t===G.my)return;const L=LV[G.lvl],t0=Date.now();
-const r=await ask(toFen(G.s),{depth:L.depth,ms:L.ms,full:L.full,sk:L.sk,sfd:L.sfd});await new Promise(z=>setTimeout(z,Math.max(0,500-(Date.now()-t0))));
+const r=await ask(toFen(G.s),{depth:L.depth,ms:L.ms,full:L.full,sk:L.sk,sfd:L.sfd});await new Promise(z=>setTimeout(z,Math.max(0,thinkTime()-(Date.now()-t0))));
 if(gid!==G.gid||G.over||!r||!r.best)return;let m=r.best;if(L.full&&r.list.length>1){const b=r.list[0].s,pool=Math.random()<L.bl?r.list:r.list.filter(x=>x.s>=b-L.noise);m=pool[Math.floor(Math.random()*pool.length)].m}playMove(m,true)}
 setInterval(()=>{if(!G.on||G.over||!C.en||G.mv.length===0)return;const now=Date.now(),k=G.s.t===1?'w':'b';C[k]-=now-C.last;C.last=now;
 if(C[k]<=0){C[k]=0;const mine=G.mode!=='online'||G.s.t===G.my;if(mine){if(G.mode==='online'&&O.conn&&O.conn.open)O.conn.send({t:'flag'});finish(k==='w'?'b':'w','انتهى الوقت')}}renderClocks()},200);
