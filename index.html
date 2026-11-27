@@ -1,458 +1,157 @@
-```
 
-const MM = {
-  active: false,
-  timer: null,
-  busy: false,
-  tc: null,
-  rated: false,
-  matchId: null,
-  expectedPeerId: null,
-  pendingHandshake: false,
-  bufferedStart: null
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fantasy Chess</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#101827;color:#fff;font-family:Arial,sans-serif;text-align:center}
+header{padding:20px;background:#182438;font-size:28px;font-weight:bold;color:#e8bd65}
+main{max-width:950px;margin:25px auto;padding:15px}
+.panel{background:#1b293e;border-radius:15px;padding:18px;margin-bottom:20px}
+button,select,input{padding:12px;margin:5px;border:0;border-radius:8px;font-size:15px}
+button{background:#d9a94d;color:#151515;font-weight:bold;cursor:pointer}
+button:hover{background:#efc66f}
+input,select{background:#fff;color:#111}
+#board{display:grid;grid-template-columns:repeat(8,1fr);width:min(90vw,560px);aspect-ratio:1;margin:20px auto;border:5px solid #d9a94d;border-radius:5px;overflow:hidden}
+.square{display:flex;align-items:center;justify-content:center;font-size:clamp(25px,7vw,55px);cursor:pointer;user-select:none}
+.light{background:#f0d9b5}
+.dark{background:#9b6948}
+.selected{outline:4px solid #36d399;outline-offset:-4px}
+#status{font-size:18px;margin:15px}
+.hidden{display:none}
+</style>
+</head>
+<body>
+<header>♟ Fantasy Chess</header>
+<main>
+<section class="panel" id="login">
+<h2>تسجيل الدخول</h2>
+<p>أهلاً بك في Fantasy Chess</p>
+<input id="username" placeholder="اسم اللاعب">
+<button onclick="login()">دخول كضيف</button>
+<p id="loginStatus"></p>
+</section>
+<section class="panel">
+<h2>اختار طريقة اللعب</h2>
+<button onclick="startGame()">العب ضد الكمبيوتر</button>
+<button onclick="startGame()">لعبة جديدة</button>
+<button onclick="resetGame()">إعادة المباراة</button>
+<p id="status">اضغط على لعبة جديدة للبدء</p>
+</section>
+<div id="board"></div>
+<section class="panel">
+<h3>التحكم في المباراة</h3>
+<button onclick="undoMove()">تراجع</button>
+<button onclick="flipBoard()">تغيير اتجاه الرقعة</button>
+<p id="turn">الأبيض يبدأ أولاً</p>
+</section>
+</main>
+<script>
+const pieces={
+w:{k:"♔",q:"♕",r:"♖",b:"♗",n:"♘",p:"♙"},
+b:{k:"♚",q:"♛",r:"♜",b:"♝",n:"♞",p:"♟"}
 };
-
-const wiredConnections = new WeakSet();
-const matchmakingPeers = new WeakSet();
-
-$('fOn').insertAdjacentHTML('afterbegin', `
-  <button class="btn pri" id="quickMatch" style="width:100%;margin-bottom:8px">
-    ⚔️ العب أونلاين مع لاعب عشوائي
-  </button>
-  <button class="btn hidden" id="cancelMatch" style="width:100%;margin-bottom:8px" disabled>
-    إلغاء البحث
-  </button>
-  <div class="note" id="mmMsg">
-    اختار الوقت ونوع المباراة واضغط للبحث عن لاعب.
-  </div>
-  <div style="border-top:1px solid var(--bd);margin:13px 0"></div>
-`);
-
-function mmStatus(t) {
-  $('mmMsg').textContent = t;
-  msg(t);
+let board=[],selected=null,turn="w",history=[],flipped=false,gameStarted=false;
+function initialBoard(){
+return [
+["br","bn","bb","bq","bk","bb","bn","br"],
+["bp","bp","bp","bp","bp","bp","bp","bp"],
+["","","","","","","",""],
+["","","","","","","",""],
+["","","","","","","",""],
+["","","","","","","",""],
+["wp","wp","wp","wp","wp","wp","wp","wp"],
+["wr","wn","wb","wq","wk","wb","wn","wr"]
+];
 }
-
-function mmSearchUI(active) {
-  $('quickMatch').disabled = active;
-  $('cancelMatch').disabled = !active;
-  $('cancelMatch').classList.toggle('hidden', !active);
+function login(){
+let name=document.getElementById("username").value.trim();
+if(!name){document.getElementById("loginStatus").textContent="اكتب اسمك الأول";return}
+document.getElementById("loginStatus").textContent="أهلاً يا "+name;
 }
-
-function stopMMSearchUI() {
-  MM.active = false;
-  if (MM.timer) clearInterval(MM.timer);
-  MM.timer = null;
-  MM.busy = false;
-  mmSearchUI(false);
+function startGame(){resetGame();gameStarted=true;document.getElementById("status").textContent="المباراة بدأت!";render()}
+function resetGame(){board=initialBoard();selected=null;turn="w";history=[];gameStarted=true;render();updateStatus()}
+function updateStatus(){
+document.getElementById("turn").textContent=turn==="w"?"دور الأبيض":"دور الأسود";
 }
-
-function getOpponentRating(rt, tc) {
-  const cat = catOf(tc);
-  const v = rt && cat ? rt[cat] : null;
-
-  return v && Number.isFinite(Number(v.r))
-    ? { r: Number(v.r), g: Number(v.g || 0) }
-    : null;
+function render(){
+let el=document.getElementById("board");el.innerHTML="";
+for(let i=0;i<8;i++){
+for(let j=0;j<8;j++){
+let r=flipped?7-i:i,c=flipped?7-j:j;
+let sq=document.createElement("div");
+sq.className="square "+((r+c)%2===0?"light":"dark");
+if(selected&&selected[0]===r&&selected[1]===c)sq.classList.add("selected");
+let p=board[r][c];
+sq.textContent=p?pieces[p[0]][p[1]]:"";
+sq.onclick=()=>clickSquare(r,c);
+el.appendChild(sq);
+}}
+updateStatus();
 }
-
-function attachMatchmakingPeer() {
-  if (!PP || matchmakingPeers.has(PP)) return;
-
-  matchmakingPeers.add(PP);
-
-  PP.on('connection', c => {
-    wire(c);
-  });
+function clickSquare(r,c){
+if(!gameStarted)return;
+let p=board[r][c];
+if(!selected){
+if(p&&p[0]===turn){selected=[r,c];render()}
+return;
 }
-
-function acceptOnlineStart(c, d) {
-  if (
-    MM.pendingHandshake &&
-    MM.expectedPeerId &&
-    c.peer !== MM.expectedPeerId
-  ) return;
-
-  if (!d || typeof d.tc !== 'string') return;
-
-  MM.pendingHandshake = false;
-  MM.bufferedStart = null;
-
-  O.conn = c;
-  O.host = false;
-
-  $('tc').value = d.tc;
-  $('rated').value = d.rated ? '1' : '0';
-
-  O.opp = d.rt || null;
-  O.oppName = String(d.nm || 'لاعب').slice(0, 20);
-
-  c.send({
-    t: 'rt',
-    rt: ratingNow(d.tc),
-    nm: DISP
-  });
-
-  startGame({
-    mode: 'online',
-    my: d.hostWhite ? -1 : 1,
-    tc: d.tc,
-    rated: d.rated
-  });
-
-  mmStatus('اتصلت باللاعب! المباراة بدأت ♟');
+let [a,b]=selected;
+if(a===r&&b===c){selected=null;render();return}
+if(p&&p[0]===turn){selected=[r,c];render();return}
+if(isLegal(a,b,r,c)){
+history.push({board:board.map(row=>row.slice()),turn});
+board[r][c]=board[a][b];board[a][b]="";
+if(board[r][c][1]==="p"&&(r===0||r===7))board[r][c]=turn+"q";
+turn=turn==="w"?"b":"w";
+selected=null;render();
+if(turn==="b")setTimeout(computerMove,350);
+}else{selected=null;render()}
 }
-
-function wire(c) {
-  if (wiredConnections.has(c)) return;
-
-  wiredConnections.add(c);
-
-  c.on('data', d => {
-    if (!d || typeof d !== 'object') return;
-
-    if (d.t === 'start' && !O.host) {
-      if (d.matchmaking) {
-        if (MM.active) {
-          MM.bufferedStart = { c, d };
-          return;
-        }
-
-        if (
-          !MM.pendingHandshake ||
-          (MM.expectedPeerId && c.peer !== MM.expectedPeerId)
-        ) return;
-      }
-
-      acceptOnlineStart(c, d);
-    }
-
-    else if (d.t === 'rt') {
-      O.opp = d.rt;
-      O.oppName = String(d.nm || O.oppName || 'لاعب').slice(0, 20);
-      renderPlayers();
-    }
-
-    else if (d.t === 'chat' && typeof d.m === 'string') {
-      chatAdd(0, d.m.slice(0, 200));
-      beep(800, .05);
-    }
-
-    else if (d.t === 'move' && G.on && !G.over && G.s.t !== G.my) {
-      const m = legalMoves(G.s).find(x => uci(x) === d.u);
-
-      if (m) {
-        playMove(m, true);
-
-        if (d.ck && isFinite(d.ck.w) && isFinite(d.ck.b)) {
-          C.w = d.ck.w;
-          C.b = d.ck.b;
-        }
-
-        renderClocks();
-      }
-    }
-
-    else if (d.t === 'resign') {
-      finish(G.my === 1 ? 'w' : 'b', 'صاحبك استسلم');
-    }
-
-    else if (d.t === 'flag') {
-      finish(G.my === 1 ? 'w' : 'b', 'انتهى وقت صاحبك');
-    }
-
-    else if (d.t === 'draw') {
-      if (confirm('صاحبك بيعرض تعادل. موافق؟')) {
-        c.send({ t: 'drawYes' });
-        finish('d', 'اتفاق على التعادل');
-      } else {
-        c.send({ t: 'drawNo' });
-      }
-    }
-
-    else if (d.t === 'drawNo') {
-      $('gStatus').textContent = 'صاحبك رفض عرض التعادل';
-    }
-
-    else if (d.t === 'drawYes') {
-      finish('d', 'اتفاق على التعادل');
-    }
-
-    else if (d.t === 'rematch') {
-      if (confirm('صاحبك عايز ريماتش. موافق؟')) {
-        c.send({ t: 'rematchYes' });
-
-        startGame({
-          mode: 'online',
-          my: -G.my,
-          tc: G.tc,
-          rated: G.rated
-        });
-      }
-    }
-
-    else if (d.t === 'rematchYes') {
-      startGame({
-        mode: 'online',
-        my: -G.my,
-        tc: G.tc,
-        rated: G.rated
-      });
-    }
-  });
-
-  c.on('close', () => {
-    if (O.conn === c) O.conn = null;
-
-    msg('صاحبك خرج من المباراة.');
-
-    if (G.on && !G.over) {
-      $('gStatus').textContent = 'صاحبك فصل الاتصال';
-    }
-
-    renderPanel();
-  });
+function isLegal(a,b,r,c){
+let p=board[a][b],type=p[1],color=p[0],dr=r-a,dc=c-b;
+if(board[r][c]&&board[r][c][0]===color)return false;
+if(type==="p"){
+let d=color==="w"?-1:1;
+if(dc===0&&dr===d&&!board[r][c])return true;
+if(dc===0&&dr===2*d&&a===(color==="w"?6:1)&&!board[a+d][b]&&!board[r][c])return true;
+if(Math.abs(dc)===1&&dr===d&&board[r][c])return true;
+return false;
 }
-
-function startMatchedGame(info) {
-  stopMMSearchUI();
-
-  const tc = info.time_control || MM.tc || $('tc').value;
-  const rated = !!info.rated;
-
-  MM.matchId = info.match_id || null;
-  MM.expectedPeerId = info.opponent_peer_id || null;
-
-  $('tc').value = tc;
-  $('rated').value = rated ? '1' : '0';
-
-  O.opp = getOpponentRating(info.opponent_rt, tc);
-  O.oppName = String(info.opponent_username || 'لاعب').slice(0, 20);
-
-  if (!PP || !PP.open) {
-    mmStatus('اتلاقى لاعب لكن الاتصال مش جاهز. حاول تاني.');
-    return;
-  }
-
-  if (info.my_color === 'w') {
-    MM.pendingHandshake = false;
-    O.host = true;
-
-    const c = PP.connect(info.opponent_peer_id, {
-      reliable: true
-    });
-
-    O.conn = c;
-    wire(c);
-
-    mmStatus('اتلاقى لاعب: ' + O.oppName + ' — جاري الاتصال...');
-
-    c.on('open', () => {
-      if (O.conn !== c) return;
-
-      c.send({
-        t: 'start',
-        hostWhite: true,
-        tc,
-        rated,
-        rt: ratingNow(tc),
-        nm: DISP,
-        matchmaking: true
-      });
-
-      startGame({
-        mode: 'online',
-        my: 1,
-        tc,
-        rated
-      });
-
-      mmStatus('المباراة بدأت ضد ' + O.oppName);
-    });
-
-    c.on('error', () => {
-      mmStatus('تعذر الاتصال باللاعب. حاول البحث مرة تانية.');
-    });
-
-  } else {
-    MM.pendingHandshake = true;
-    O.host = false;
-
-    mmStatus('اتلاقى لاعب: ' + O.oppName + ' — مستني الاتصال...');
-
-    if (MM.bufferedStart) {
-      const pending = MM.bufferedStart;
-      acceptOnlineStart(pending.c, pending.d);
-    }
-  }
+if(type==="n")return(Math.abs(dr)===2&&Math.abs(dc)===1)||(Math.abs(dr)===1&&Math.abs(dc)===2);
+if(type==="k")return Math.max(Math.abs(dr),Math.abs(dc))===1;
+let straight=dr===0||dc===0,diagonal=Math.abs(dr)===Math.abs(dc);
+if(type==="r"&&!straight)return false;
+if(type==="b"&&!diagonal)return false;
+if(type==="q"&&!straight&&!diagonal)return false;
+let steps=Math.max(Math.abs(dr),Math.abs(dc));
+for(let i=1;i<steps;i++)if(board[a+dr/steps*i][b+dc/steps*i])return false;
+return true;
 }
-
-async function checkRandomMatch() {
-  if (!MM.active || MM.busy) return;
-
-  MM.busy = true;
-
-  try {
-    const { data, error } = await sb.rpc('check_matchmaking');
-
-    if (error) throw error;
-
-    if (data && data.status === 'matched') {
-      startMatchedGame(data);
-    }
-
-  } catch (e) {
-    stopMMSearchUI();
-
-    try {
-      await sb.rpc('leave_matchmaking');
-    } catch (_) {}
-
-    mmStatus('حصل خطأ: ' + (e.message || 'راجع Supabase'));
-
-  } finally {
-    MM.busy = false;
-  }
+function computerMove(){
+if(!gameStarted||turn!=="b")return;
+let moves=[];
+for(let a=0;a<8;a++)for(let b=0;b<8;b++){
+let p=board[a][b];if(!p||p[0]!=="b")continue;
+for(let r=0;r<8;r++)for(let c=0;c<8;c++){
+if(isLegal(a,b,r,c))moves.push([a,b,r,c]);
+}}
+if(!moves.length){document.getElementById("status").textContent="انتهت حركات الكمبيوتر";return}
+let m=moves[Math.floor(Math.random()*moves.length)];
+history.push({board:board.map(row=>row.slice()),turn});
+let [a,b,r,c]=m;board[r][c]=board[a][b];board[a][b]="";
+if(board[r][c][1]==="p"&&r===7)board[r][c]="bq";
+turn="w";render();
 }
-
-async function waitForOwnPeer() {
-  if (!PP) initPresence();
-
-  if (!PP) {
-    throw new Error('خدمة الاتصال PeerJS مش جاهزة.');
-  }
-
-  const peer = PP;
-  attachMatchmakingPeer();
-
-  const started = Date.now();
-
-  while (!peer.open && PP === peer && Date.now() - started < 10000) {
-    await new Promise(resolve => setTimeout(resolve, 150));
-  }
-
-  if (!PP || PP !== peer || !peer.open) {
-    throw new Error('اتصال اللاعب مش جاهز. حدّث الصفحة وحاول تاني.');
-  }
-
-  attachMatchmakingPeer();
+function undoMove(){
+if(!history.length)return;
+let h=history.pop();board=h.board;turn=h.turn;selected=null;render();
 }
-
-async function beginQuickMatch() {
-  if (MM.active) return;
-
-  if (!sb) {
-    return mmStatus('Supabase مش متصل. راجع إعدادات الاتصال.');
-  }
-
-  if (!ME || ME === 'guest') {
-    return mmStatus('لازم تسجل دخول الأول.');
-  }
-
-  if (G.on && !G.over) {
-    return mmStatus('اخرج من المباراة الحالية الأول.');
-  }
-
-  try {
-    const user = await cloudUser();
-
-    if (!user) {
-      throw new Error('سجّل دخولك الأول.');
-    }
-
-    await waitForOwnPeer();
-
-    const tc = $('tc').value;
-    const rated = $('rated').value === '1' && !!catOf(tc);
-
-    MM.tc = tc;
-    MM.rated = rated;
-    MM.matchId = null;
-    MM.expectedPeerId = null;
-    MM.pendingHandshake = false;
-    MM.bufferedStart = null;
-    MM.active = true;
-
-    mmSearchUI(true);
-
-    mmStatus('🔎 بندور على لاعب بنفس الوقت ونوع المباراة...');
-
-    const { data, error } = await sb.rpc('join_matchmaking', {
-      p_time_control: tc,
-      p_rated: rated
-    });
-
-    if (error) throw error;
-
-    if (data && data.status === 'matched') {
-      startMatchedGame(data);
-      return;
-    }
-
-    mmStatus('⏳ إنت في طابور الانتظار. هنبدأ أول ما نلاقي لاعب مناسب.');
-
-    MM.timer = setInterval(checkRandomMatch, 1800);
-
-  } catch (e) {
-    stopMMSearchUI();
-
-    try {
-      if (sb) await sb.rpc('leave_matchmaking');
-    } catch (_) {}
-
-    mmStatus('تعذر بدء البحث: ' + (e.message || 'خطأ غير معروف'));
-  }
-}
-
-async function cancelQuickMatch() {
-  stopMMSearchUI();
-
-  try {
-    if (sb) await sb.rpc('leave_matchmaking');
-  } catch (_) {}
-
-  MM.pendingHandshake = false;
-  MM.bufferedStart = null;
-
-  mmStatus('تم إلغاء البحث.');
-}
-
-function finishRandomMatchRecord() {
-  const id = MM.matchId;
-
-  if (!id || !sb) return;
-
-  MM.matchId = null;
-
-  sb.rpc('finish_matchmaking', {
-    p_match_id: id
-  }).catch(() => {});
-}
-
-$('quickMatch').onclick = beginQuickMatch;
-$('cancelMatch').onclick = cancelQuickMatch;
-
-attachMatchmakingPeer();
-
-const originalFinishForMM = finish;
-
-finish = function(res, why) {
-  finishRandomMatchRecord();
-  return originalFinishForMM(res, why);
-};
-
-const originalLogoutForMM = $('outBtn').onclick;
-
-$('outBtn').onclick = async function() {
-  stopMMSearchUI();
-
-  try {
-    if (sb) await sb.rpc('leave_matchmaking');
-  } catch (_) {}
-
-  if (originalLogoutForMM) {
-    return originalLogoutForMM();
-  }
-};
-
-```
+function flipBoard(){flipped=!flipped;render()}
+render();
+</script>
+</body>
+</html>
