@@ -1,157 +1,215 @@
 
-<!DOCTYPE html>
+<!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101a1b">
 <title>Fantasy Chess</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
 <style>
+:root{--bg:#0c1516;--panel:#142324;--panel2:#1b3030;--line:#294242;--text:#edf5ef;--muted:#9fb5ad;--gold:#d6b56d;--green:#79a88a;--light:#e8dfc9;--dark:#789181;--danger:#ed7777}
 *{box-sizing:border-box}
-body{margin:0;background:#101827;color:#fff;font-family:Arial,sans-serif;text-align:center}
-header{padding:20px;background:#182438;font-size:28px;font-weight:bold;color:#e8bd65}
-main{max-width:950px;margin:25px auto;padding:15px}
-.panel{background:#1b293e;border-radius:15px;padding:18px;margin-bottom:20px}
-button,select,input{padding:12px;margin:5px;border:0;border-radius:8px;font-size:15px}
-button{background:#d9a94d;color:#151515;font-weight:bold;cursor:pointer}
-button:hover{background:#efc66f}
-input,select{background:#fff;color:#111}
-#board{display:grid;grid-template-columns:repeat(8,1fr);width:min(90vw,560px);aspect-ratio:1;margin:20px auto;border:5px solid #d9a94d;border-radius:5px;overflow:hidden}
-.square{display:flex;align-items:center;justify-content:center;font-size:clamp(25px,7vw,55px);cursor:pointer;user-select:none}
-.light{background:#f0d9b5}
-.dark{background:#9b6948}
-.selected{outline:4px solid #36d399;outline-offset:-4px}
-#status{font-size:18px;margin:15px}
-.hidden{display:none}
+body{margin:0;background:radial-gradient(circle at 20% 0,#1b3330 0,var(--bg) 48%);color:var(--text);font-family:Cairo,Arial,sans-serif;min-height:100vh}
+button,input,select{font:inherit}
+button{cursor:pointer;border:1px solid var(--line);background:#203737;color:var(--text);border-radius:12px;padding:10px 14px;font-weight:800;transition:.15s}
+button:hover{filter:brightness(1.13);transform:translateY(-1px)}
+button:disabled{opacity:.45;cursor:not-allowed;transform:none}
+.primary{background:linear-gradient(135deg,#c9a45b,#96743a);border:0;color:#171b16}
+.good{background:#315e4a}
+.danger{background:#5a3032}
+.muted{background:#182828}
+.app{max-width:1400px;margin:auto;padding:18px}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px}
+.brand{display:flex;align-items:center;gap:12px}
+.logo{width:48px;height:48px;border-radius:15px;background:linear-gradient(145deg,#d8bd7b,#8a6b37);display:grid;place-items:center;color:#18201a;font-size:30px;box-shadow:0 8px 25px #0005}
+.brand h1{font-size:clamp(20px,3vw,30px);margin:0;font-weight:900;letter-spacing:.3px}
+.brand p{margin:0;color:var(--muted);font-size:12px}
+.userbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.pill{border:1px solid var(--line);background:#142626;border-radius:100px;padding:7px 12px;color:var(--muted);font-size:12px}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:18px;align-items:start}
+.mainpanel,.sidecard{background:linear-gradient(160deg,#192b2b,#101c1d);border:1px solid var(--line);border-radius:20px;box-shadow:0 14px 40px #0003}
+.mainpanel{padding:18px}
+.boardhead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+.player{display:flex;align-items:center;gap:9px;color:var(--muted);font-size:13px}
+.avatar{width:34px;height:34px;border-radius:11px;background:#294644;display:grid;place-items:center;color:var(--gold);font-size:19px}
+.clock{direction:ltr;font:800 21px ui-monospace,monospace;padding:7px 12px;border-radius:10px;background:#0a1414;border:1px solid var(--line);min-width:84px;text-align:center;color:#dbe8dc}
+.clock.active{border-color:var(--gold);color:#f3d58e;box-shadow:0 0 0 2px #d6b56d22}
+.boardwrap{max-width:min(100%,760px);margin:auto;position:relative}
+.board{width:100%;aspect-ratio:1;display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr);border:7px solid #3c3021;border-radius:8px;overflow:hidden;box-shadow:0 15px 35px #0008;touch-action:none;user-select:none}
+.square{position:relative;display:grid;place-items:center;min-width:0;min-height:0;border:0;border-radius:0;padding:0;transform:none!important;color:#171b16}
+.square.light{background:var(--light)}
+.square.dark{background:var(--dark)}
+.square.selected{box-shadow:inset 0 0 0 5px #e4b84e}
+.square.last{background-image:linear-gradient(#e8c45d70,#e8c45d70)}
+.square.legal:after{content:"";width:25%;height:25%;border-radius:50%;background:#183b2a66;position:absolute}
+.square.capture:after{content:"";position:absolute;inset:4px;border:5px solid #213a2c66;border-radius:50%}
+.piece{font-family:"DejaVu Sans",serif;font-size:clamp(25px,6.2vw,64px);line-height:1;z-index:1;filter:drop-shadow(0 2px 1px #0004);cursor:grab}
+.piece.white{color:#fffdf1;text-shadow:0 1px 2px #18251e,1px 0 #18251e,-1px 0 #18251e,0 -1px #18251e}
+.piece.black{color:#1a2925;text-shadow:0 1px 0 #e6dec9,1px 0 0 #e6dec9,-1px 0 0 #e6dec9,0 -1px 0 #e6dec9}
+.coord{position:absolute;font-size:10px;font-weight:900;opacity:.75;pointer-events:none}
+.coord.file{bottom:1px;left:4px}
+.coord.rank{top:1px;right:4px}
+.boardcontrols{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:14px}
+.boardcontrols button{font-size:13px}
+.statusline{margin:12px auto 0;max-width:760px;padding:10px 13px;background:#0d1919;border:1px solid var(--line);border-radius:12px;color:#d3e1d7;text-align:center;font-size:13px;min-height:44px}
+.side{display:grid;gap:14px}
+.sidecard{padding:16px}
+.sidecard h2{font-size:16px;margin:0 0 12px}
+.authfields{display:grid;gap:8px}
+.field{width:100%;background:#0d1919;border:1px solid var(--line);border-radius:11px;padding:10px 12px;color:var(--text);outline:none;direction:ltr;text-align:left}
+.field:focus{border-color:var(--gold)}
+.authactions,.roomactions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.full{width:100%}
+.smallnote{font-size:11px;color:var(--muted);line-height:1.8;margin:9px 0 0}
+.roomcode{font:900 22px ui-monospace,monospace;letter-spacing:4px;text-align:center;color:#f0d28f;background:#0c1717;padding:12px;border:1px dashed #876e3c;border-radius:12px;direction:ltr}
+.roominfo{font-size:12px;color:var(--muted);text-align:center;margin:7px 0}
+.moves{max-height:220px;overflow:auto;display:grid;gap:4px;font-size:12px}
+.move-row{display:grid;grid-template-columns:30px 1fr 1fr;gap:6px;padding:5px 7px;border-radius:7px;background:#0f1d1d;direction:ltr;text-align:left}
+.move-row:nth-child(even){background:#172929}
+.move-no{color:var(--muted)}
+.empty{color:var(--muted);font-size:12px;text-align:center;padding:15px}
+.settingsrow{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:7px 0;color:var(--muted);font-size:12px}
+.settingsrow select{background:#0d1919;border:1px solid var(--line);border-radius:9px;padding:6px;color:var(--text)}
+.notice{font-size:12px;color:var(--muted);line-height:1.8}
+.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#f1dfb6;color:#20251d;padding:10px 17px;border-radius:12px;font-weight:800;box-shadow:0 8px 30px #0008;z-index:9;display:none;max-width:90%;text-align:center}
+.toast.show{display:block}
+.footer{text-align:center;color:#718880;font-size:11px;padding:18px}
+@media(max-width:900px){.layout{grid-template-columns:1fr}.side{grid-template-columns:repeat(2,minmax(0,1fr))}.sidecard.movescard{grid-column:1/-1}.boardwrap{max-width:min(100%,650px)}}
+@media(max-width:560px){.app{padding:9px}.topbar{align-items:flex-start}.mainpanel{padding:10px}.side{grid-template-columns:1fr}.sidecard.movescard{grid-column:auto}.board{border-width:4px}.piece{font-size:clamp(22px,9vw,44px)}.clock{font-size:17px;min-width:75px}.boardhead{gap:5px}.player{font-size:11px}.userbar .pill{display:none}.brand p{font-size:10px}}
 </style>
 </head>
 <body>
-<header>♟ Fantasy Chess</header>
-<main>
-<section class="panel" id="login">
-<h2>تسجيل الدخول</h2>
-<p>أهلاً بك في Fantasy Chess</p>
-<input id="username" placeholder="اسم اللاعب">
-<button onclick="login()">دخول كضيف</button>
-<p id="loginStatus"></p>
+<div class="app">
+<header class="topbar">
+<div class="brand"><div class="logo">♞</div><div><h1>FANTASY CHESS</h1><p>العب — تحدّى — ارتقِ</p></div></div>
+<div class="userbar"><span id="accountBadge" class="pill">غير مسجل الدخول</span><button id="logoutBtn" class="muted" hidden>خروج</button></div>
+</header>
+<main class="layout">
+<section class="mainpanel">
+<div class="boardhead">
+<div class="player"><span class="avatar">♚</span><span id="blackName">الأسود</span></div>
+<div id="blackClock" class="clock">05:00</div>
+</div>
+<div class="boardwrap"><div id="board" class="board" aria-label="رقعة الشطرنج"></div></div>
+<div class="boardhead" style="margin:12px 0 0">
+<div class="player"><span class="avatar">♔</span><span id="whiteName">الأبيض</span></div>
+<div id="whiteClock" class="clock active">05:00</div>
+</div>
+<div id="statusLine" class="statusline">سجّل الدخول، ثم ابدأ مباراة أو أنشئ غرفة أونلاين.</div>
+<div class="boardcontrols">
+<button id="newLocalBtn" class="primary">مباراة محلية</button>
+<button id="botBtn" class="good">العب ضد البوت</button>
+<button id="undoBtn">تراجع</button>
+<button id="flipBtn">قلب الرقعة</button>
+<button id="resignBtn" class="danger">استسلام</button>
+</div>
 </section>
-<section class="panel">
-<h2>اختار طريقة اللعب</h2>
-<button onclick="startGame()">العب ضد الكمبيوتر</button>
-<button onclick="startGame()">لعبة جديدة</button>
-<button onclick="resetGame()">إعادة المباراة</button>
-<p id="status">اضغط على لعبة جديدة للبدء</p>
+<aside class="side">
+<section class="sidecard">
+<h2>حساب اللاعب</h2>
+<div class="authfields">
+<input id="usernameInput" class="field" placeholder="اسم اللاعب (للتسجيل الجديد)" autocomplete="nickname" dir="auto">
+<input id="emailInput" class="field" type="email" placeholder="البريد الإلكتروني" autocomplete="email">
+<input id="passwordInput" class="field" type="password" placeholder="كلمة المرور" autocomplete="current-password">
+<div class="authactions"><button id="signupBtn" class="primary">إنشاء حساب</button><button id="loginBtn">تسجيل الدخول</button></div>
+</div>
+<p class="smallnote">قد يطلب Supabase تأكيد البريد الإلكتروني قبل أول دخول، حسب إعدادات مشروعك.</p>
 </section>
-<div id="board"></div>
-<section class="panel">
-<h3>التحكم في المباراة</h3>
-<button onclick="undoMove()">تراجع</button>
-<button onclick="flipBoard()">تغيير اتجاه الرقعة</button>
-<p id="turn">الأبيض يبدأ أولاً</p>
+<section class="sidecard">
+<h2>اللعب أونلاين</h2>
+<div class="settingsrow"><label for="timeSelect">وقت المباراة</label><select id="timeSelect"><option value="3">3 دقائق</option><option value="5" selected>5 دقائق</option><option value="10">10 دقائق</option><option value="15">15 دقيقة</option></select></div>
+<div class="roomactions"><button id="createRoomBtn" class="primary">إنشاء غرفة</button><button id="joinRoomBtn">انضمام</button></div>
+<input id="joinCodeInput" class="field" placeholder="اكتب كود الغرفة" maxlength="6" style="margin-top:9px;text-align:center;letter-spacing:3px;text-transform:uppercase">
+<div id="roomCode" class="roomcode" style="margin-top:9px">------</div>
+<div id="roomInfo" class="roominfo">لم تنضم إلى غرفة</div>
+<button id="copyCodeBtn" class="muted full">نسخ كود الغرفة</button>
+<p class="smallnote">أنشئ غرفة وابعث الكود لصاحبك. لازم اللاعبان يكونا مسجلين الدخول.</p>
 </section>
+<section class="sidecard">
+<h2>إعدادات المباراة</h2>
+<div class="settingsrow"><span>نوع اللعب</span><strong id="modeLabel">غير محدد</strong></div>
+<div class="settingsrow"><label for="botLevel">قوة البوت</label><select id="botLevel"><option value="1">سهل</option><option value="2" selected>متوسط</option><option value="3">أقوى</option></select></div>
+<div class="settingsrow"><span>الدور الحالي</span><strong id="turnLabel">الأبيض</strong></div>
+<div class="settingsrow"><span>حالة الاتصال</span><strong id="connectionLabel">غير متصل</strong></div>
+<p class="notice">قواعد الشطرنج الأساسية كاملة عبر مكتبة chess.js، وتشمل الكش والكش مات والتبييت والترقية والتعادل. البوت الحالي بسيط وليس Stockfish.</p>
+</section>
+<section class="sidecard movescard">
+<h2>سجل النقلات</h2>
+<div id="movesList" class="moves"><div class="empty">لا توجد نقلات بعد</div></div>
+</section>
+</aside>
 </main>
+<div class="footer">Fantasy Chess · نسخة تجريبية قابلة للتطوير</div>
+</div>
+<div id="toast" class="toast"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
-const pieces={
-w:{k:"♔",q:"♕",r:"♖",b:"♗",n:"♘",p:"♙"},
-b:{k:"♚",q:"♛",r:"♜",b:"♝",n:"♞",p:"♟"}
-};
-let board=[],selected=null,turn="w",history=[],flipped=false,gameStarted=false;
-function initialBoard(){
-return [
-["br","bn","bb","bq","bk","bb","bn","br"],
-["bp","bp","bp","bp","bp","bp","bp","bp"],
-["","","","","","","",""],
-["","","","","","","",""],
-["","","","","","","",""],
-["","","","","","","",""],
-["wp","wp","wp","wp","wp","wp","wp","wp"],
-["wr","wn","wb","wq","wk","wb","wn","wr"]
-];
-}
-function login(){
-let name=document.getElementById("username").value.trim();
-if(!name){document.getElementById("loginStatus").textContent="اكتب اسمك الأول";return}
-document.getElementById("loginStatus").textContent="أهلاً يا "+name;
-}
-function startGame(){resetGame();gameStarted=true;document.getElementById("status").textContent="المباراة بدأت!";render()}
-function resetGame(){board=initialBoard();selected=null;turn="w";history=[];gameStarted=true;render();updateStatus()}
-function updateStatus(){
-document.getElementById("turn").textContent=turn==="w"?"دور الأبيض":"دور الأسود";
-}
-function render(){
-let el=document.getElementById("board");el.innerHTML="";
-for(let i=0;i<8;i++){
-for(let j=0;j<8;j++){
-let r=flipped?7-i:i,c=flipped?7-j:j;
-let sq=document.createElement("div");
-sq.className="square "+((r+c)%2===0?"light":"dark");
-if(selected&&selected[0]===r&&selected[1]===c)sq.classList.add("selected");
-let p=board[r][c];
-sq.textContent=p?pieces[p[0]][p[1]]:"";
-sq.onclick=()=>clickSquare(r,c);
-el.appendChild(sq);
-}}
-updateStatus();
-}
-function clickSquare(r,c){
-if(!gameStarted)return;
-let p=board[r][c];
-if(!selected){
-if(p&&p[0]===turn){selected=[r,c];render()}
-return;
-}
-let [a,b]=selected;
-if(a===r&&b===c){selected=null;render();return}
-if(p&&p[0]===turn){selected=[r,c];render();return}
-if(isLegal(a,b,r,c)){
-history.push({board:board.map(row=>row.slice()),turn});
-board[r][c]=board[a][b];board[a][b]="";
-if(board[r][c][1]==="p"&&(r===0||r===7))board[r][c]=turn+"q";
-turn=turn==="w"?"b":"w";
-selected=null;render();
-if(turn==="b")setTimeout(computerMove,350);
-}else{selected=null;render()}
-}
-function isLegal(a,b,r,c){
-let p=board[a][b],type=p[1],color=p[0],dr=r-a,dc=c-b;
-if(board[r][c]&&board[r][c][0]===color)return false;
-if(type==="p"){
-let d=color==="w"?-1:1;
-if(dc===0&&dr===d&&!board[r][c])return true;
-if(dc===0&&dr===2*d&&a===(color==="w"?6:1)&&!board[a+d][b]&&!board[r][c])return true;
-if(Math.abs(dc)===1&&dr===d&&board[r][c])return true;
-return false;
-}
-if(type==="n")return(Math.abs(dr)===2&&Math.abs(dc)===1)||(Math.abs(dr)===1&&Math.abs(dc)===2);
-if(type==="k")return Math.max(Math.abs(dr),Math.abs(dc))===1;
-let straight=dr===0||dc===0,diagonal=Math.abs(dr)===Math.abs(dc);
-if(type==="r"&&!straight)return false;
-if(type==="b"&&!diagonal)return false;
-if(type==="q"&&!straight&&!diagonal)return false;
-let steps=Math.max(Math.abs(dr),Math.abs(dc));
-for(let i=1;i<steps;i++)if(board[a+dr/steps*i][b+dc/steps*i])return false;
-return true;
-}
-function computerMove(){
-if(!gameStarted||turn!=="b")return;
-let moves=[];
-for(let a=0;a<8;a++)for(let b=0;b<8;b++){
-let p=board[a][b];if(!p||p[0]!=="b")continue;
-for(let r=0;r<8;r++)for(let c=0;c<8;c++){
-if(isLegal(a,b,r,c))moves.push([a,b,r,c]);
-}}
-if(!moves.length){document.getElementById("status").textContent="انتهت حركات الكمبيوتر";return}
-let m=moves[Math.floor(Math.random()*moves.length)];
-history.push({board:board.map(row=>row.slice()),turn});
-let [a,b,r,c]=m;board[r][c]=board[a][b];board[a][b]="";
-if(board[r][c][1]==="p"&&r===7)board[r][c]="bq";
-turn="w";render();
-}
-function undoMove(){
-if(!history.length)return;
-let h=history.pop();board=h.board;turn=h.turn;selected=null;render();
-}
-function flipBoard(){flipped=!flipped;render()}
-render();
+'use strict';
+
+const SUPABASE_URL = 'https://lruqqbqojymgshaygigk.supabase.co';
+const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_XcUMGdt-ArdQ4X__yltZGg_so2IY3k7';
+
+const $ = id => document.getElementById(id);
+const chess = new Chess();
+const supabaseClient = window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
+const pieces = {wk:'♔',wq:'♕',wr:'♖',wb:'♗',wn:'♘',wp:'♙',bk:'♚',bq:'♛',br:'♜',bb:'♝',bn:'♞',bp:'♟'};
+let currentUser=null,profile=null,selectedSquare=null,legalTargets=[],flipped=false,lastMove=null,mode='none',room=null,roomChannel=null,myColor=null,botThinking=false;
+let clock={w:300000,b:300000,lastAt:null,running:false};
+let dragFrom=null,dragged=false,toastTimer=null;
+
+function toast(message){const el=$('toast');el.textContent=message;el.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('show'),2800)}
+function setStatus(message){$('statusLine').textContent=message}
+function escapeHtml(value){return String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function formatTime(ms){ms=Math.max(0,Math.floor(ms/1000));return String(Math.floor(ms/60)).padStart(2,'0')+':'+String(ms%60).padStart(2,'0')}
+function clockValues(){let w=clock.w,b=clock.b;if(clock.running&&clock.lastAt!==null){const elapsed=Math.max(0,Date.now()-clock.lastAt);if(chess.turn()==='w')w-=elapsed;else b-=elapsed}return {w:Math.max(0,w),b:Math.max(0,b)}}
+function renderClock(){const values=clockValues();$('whiteClock').textContent=formatTime(values.w);$('blackClock').textContent=formatTime(values.b);$('whiteClock').classList.toggle('active',clock.running&&chess.turn()==='w');$('blackClock').classList.toggle('active',clock.running&&chess.turn()==='b');if(clock.running&&(values.w<=0||values.b<=0)){clock.running=false;setStatus(values.w<=0?'انتهى وقت الأبيض. فوز الأسود.':'انتهى وقت الأسود. فوز الأبيض.')}}
+function startClock(minutes){clock={w:minutes*60000,b:minutes*60000,lastAt:Date.now(),running:true};renderClock()}
+function settleClock(){const v=clockValues();clock.w=v.w;clock.b=v.b;clock.lastAt=Date.now();return v}
+function updateTurnLabel(){$('turnLabel').textContent=chess.turn()==='w'?'الأبيض':'الأسود'}
+function updateStatus(){let text='الدور على '+(chess.turn()==='w'?'الأبيض':'الأسود');if(chess.in_checkmate())text='كش مات! فاز '+(chess.turn()==='w'?'الأسود':'الأبيض');else if(chess.in_draw())text='تعادل';else if(chess.in_check())text+=' — كش!';setStatus(text);updateTurnLabel()}
+function renderMoves(){const history=chess.history();if(!history.length){$('movesList').innerHTML='<div class="empty">لا توجد نقلات بعد</div>';return}let html='';for(let i=0;i<history.length;i+=2){html+='<div class="move-row"><span class="move-no">'+(Math.floor(i/2)+1)+'.</span><span>'+escapeHtml(history[i]||'')+'</span><span>'+escapeHtml(history[i+1]||'')+'</span></div>'}$('movesList').innerHTML=html;$('movesList').scrollTop=$('movesList').scrollHeight}
+function renderBoard(){const board=$('board');board.innerHTML='';const files=flipped?['h','g','f','e','d','c','b','a']:['a','b','c','d','e','f','g','h'];const ranks=flipped?[1,2,3,4,5,6,7,8]:[8,7,6,5,4,3,2,1];const position=chess.board();for(let ri=0;ri<8;ri++){for(let fi=0;fi<8;fi++){const file=files[fi],rank=ranks[ri],square=file+rank;const row=8-rank,col=file.charCodeAt(0)-97;const piece=position[row][col];const el=document.createElement('button');el.type='button';el.className='square '+(((row+col)%2===0)?'light':'dark');el.dataset.square=square;el.setAttribute('aria-label',square);if(lastMove&&(lastMove.from===square||lastMove.to===square))el.classList.add('last');if(selectedSquare===square)el.classList.add('selected');if(legalTargets.some(m=>m.to===square))el.classList.add(piece?'capture':'legal');if(piece){const span=document.createElement('span');span.className='piece '+(piece.color==='w'?'white':'black');span.textContent=pieces[piece.color+piece.type];el.appendChild(span)}if(ri===7){const fileLabel=document.createElement('span');fileLabel.className='coord file';fileLabel.textContent=file;el.appendChild(fileLabel)}if(fi===0){const rankLabel=document.createElement('span');rankLabel.className='coord rank';rankLabel.textContent=rank;el.appendChild(rankLabel)}board.appendChild(el)}}}
+function canControlTurn(){if(mode==='online')return room&&room.status==='playing'&&myColor===chess.turn();if(mode==='bot')return chess.turn()==='w'&&!botThinking;return mode==='local'}
+function selectSquare(square){const piece=chess.get(square);if(selectedSquare&&legalTargets.some(m=>m.to===square)){makeMove(selectedSquare,square);return}if(piece&&piece.color===chess.turn()&&canControlTurn()){selectedSquare=square;legalTargets=chess.moves({square,verbose:true});renderBoard()}else{selectedSquare=null;legalTargets=[];renderBoard()}}
+async function makeMove(from,to){if(!canControlTurn()){toast('مش دورك في اللعب');return}let promotion='q';const moving=chess.get(from);if(moving&&moving.type==='p'&&(to.endsWith('8')||to.endsWith('1'))){const choice=window.prompt('ترقية البيدق إلى: q ملكة، r قلعة، b فيل، n حصان','q');if(choice===null)return;promotion=String(choice).toLowerCase();if(!['q','r','b','n'].includes(promotion))promotion='q'}const beforeTurn=chess.turn();const oldClock=settleClock();let move;try{move=chess.move({from,to,promotion})}catch(e){move=null}if(!move){toast('النقلة غير قانونية');renderBoard();return}lastMove={from:move.from,to:move.to};selectedSquare=null;legalTargets=[];clock.lastAt=Date.now();renderBoard();renderMoves();updateStatus();if(mode==='online'){await saveOnlineMove(beforeTurn,oldClock);return}if(chess.game_over()){clock.running=false;return}if(mode==='bot'&&chess.turn()==='b'){botThinking=true;setTimeout(makeBotMove,450)}}
+async function saveOnlineMove(movedColor,oldClock){if(!room)return;const now=new Date().toISOString();const result=chess.in_checkmate()?(movedColor==='w'?'1-0':'0-1'):(chess.in_draw()?'1/2-1/2':null);const data={fen:chess.fen(),pgn:chess.pgn(),turn:chess.turn(),white_ms:Math.round(oldClock.w),black_ms:Math.round(oldClock.b),last_move_at:now,updated_at:now,status:result?'finished':'playing',result};const {data:updated,error}=await supabaseClient.from('rooms').update(data).eq('id',room.id).eq('turn',movedColor).select().maybeSingle();if(error||!updated){chess.undo();clock.w=oldClock.w;clock.b=oldClock.b;clock.lastAt=Date.now();renderBoard();renderMoves();updateStatus();toast(error?'تعذر حفظ النقلة: '+error.message:'النقلة اتسجلت بالفعل أو مش دورك');return}room=updated;clock.w=Number(updated.white_ms);clock.b=Number(updated.black_ms);clock.lastAt=Date.parse(updated.last_move_at);if(updated.status==='finished'){clock.running=false;setStatus('انتهت المباراة: '+updated.result)}}
+function makeBotMove(){if(mode!=='bot'||chess.turn()!=='b'||chess.game_over()){botThinking=false;return}const moves=chess.moves({verbose:true});if(!moves.length){botThinking=false;return}const values={p:100,n:310,b:330,r:500,q:900,k:20000};moves.sort((a,b)=>scoreMove(b)-scoreMove(a));const top=Number($('botLevel')?.value||2);const pool=top===1?moves.slice(Math.max(0,moves.length-Math.ceil(moves.length*.65))):top===2?moves.slice(0,Math.max(2,Math.ceil(moves.length*.35))):moves.slice(0,Math.min(3,moves.length));const chosen=pool[Math.floor(Math.random()*pool.length)];const mv=chess.move({from:chosen.from,to:chosen.to,promotion:'q'});lastMove={from:mv.from,to:mv.to};botThinking=false;clock.lastAt=Date.now();renderBoard();renderMoves();updateStatus();if(chess.game_over())clock.running=false;
+function scoreMove(m){return (m.captured?(values[m.captured]||0):0)+(m.promotion?800:0)+(m.san.includes('+')?45:0)+(m.san.includes('#')?10000:0)+Math.random()*(top===1?900:top===2?180:25)}}
+function clearRoomSubscription(){if(roomChannel){supabaseClient.removeChannel(roomChannel);roomChannel=null}}
+function resetGameState(){chess.reset();selectedSquare=null;legalTargets=[];lastMove=null;botThinking=false;renderBoard();renderMoves();updateStatus()}
+function startLocalGame(asBot){clearRoomSubscription();room=null;myColor=null;mode=asBot?'bot':'local';$('modeLabel').textContent=asBot?'ضد البوت':'محلي';$('roomCode').textContent='------';$('roomInfo').textContent='لعب محلي';$('connectionLabel').textContent='محلي';$('whiteName').textContent=asBot?(profile?.username||'أنت'):'الأبيض';$('blackName').textContent=asBot?'Fantasy Bot':'الأسود';resetGameState();startClock(Number($('timeSelect').value));setStatus(asBot?'أنت تلعب بالأبيض ضد البوت.':'مباراة محلية: الأبيض يبدأ.')}
+async function requireUser(){if(!currentUser){toast('سجّل الدخول الأول');return false}return true}
+async function createRoom(){if(!await requireUser())return;clearRoomSubscription();const minutes=Number($('timeSelect').value);const code=Array.from(crypto.getRandomValues(new Uint8Array(3))).map(v=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[v%32]).join('');const {data,error}=await supabaseClient.from('rooms').insert({code,created_by:currentUser.id,white_player:currentUser.id,fen:chess.fen(),pgn:'',turn:'w',status:'waiting',time_control:minutes,white_ms:minutes*60000,black_ms:minutes*60000,last_move_at:null}).select().single();if(error){toast('لم نقدر ننشئ الغرفة: '+error.message);return}room=data;myColor='w';mode='online';$('modeLabel').textContent='أونلاين';$('roomCode').textContent=data.code;$('roomInfo').textContent='أنت الأبيض — في انتظار اللاعب الثاني';$('connectionLabel').textContent='بانتظار الخصم';$('whiteName').textContent=profile?.username||'الأبيض';$('blackName').textContent='في انتظار الخصم';resetGameState();clock={w:minutes*60000,b:minutes*60000,lastAt:null,running:false};subscribeRoom();setStatus('الغرفة جاهزة. ابعت الكود لصاحبك وانتظر اللاعب الثاني.')}
+async function joinRoom(){if(!await requireUser())return;const code=$('joinCodeInput').value.trim().toUpperCase();if(!/^[A-Z0-9]{6}$/.test(code)){toast('اكتب كود الغرفة المكوّن من 6 خانات');return}clearRoomSubscription();const {data,error}=await supabaseClient.rpc('join_fantasy_room',{p_code:code});if(error||!data){toast('تعذر الانضمام: '+(error?.message||'الغرفة غير موجودة'));return}room=data;myColor=room.white_player===currentUser.id?'w':'b';mode='online';applyRoomState(room,true);subscribeRoom()}
+function applyRoomState(row,initial=false){room=row;if(row.pgn){try{chess.load_pgn(row.pgn)}catch(e){chess.load(row.fen)}}else chess.load(row.fen);selectedSquare=null;legalTargets=[];lastMove=null;clock.w=Number(row.white_ms);clock.b=Number(row.black_ms);clock.lastAt=row.last_move_at?Date.parse(row.last_move_at):null;clock.running=row.status==='playing';$('modeLabel').textContent='أونلاين';$('roomCode').textContent=row.code;$('roomInfo').textContent=row.status==='waiting'?'في انتظار اللاعب الثاني':row.status==='finished'?'انتهت المباراة':('أنت '+(myColor==='w'?'الأبيض':'الأسود'));$('connectionLabel').textContent='متصل بالغرفة';$('whiteName').textContent=row.white_player===currentUser?.id?(profile?.username||'أنت'):'الأبيض';$('blackName').textContent=row.black_player===currentUser?.id?(profile?.username||'أنت'):'الأسود';renderBoard();renderMoves();updateStatus();if(row.status==='waiting')setStatus('الغرفة مفتوحة. أرسل الكود لصاحبك.');else if(row.status==='finished'){clock.running=false;setStatus('انتهت المباراة: '+(row.result||'انتهت'))}else if(initial)setStatus('اتصلت بالغرفة. أنت تلعب '+(myColor==='w'?'بالأبيض':'بالأسود')+'.')}
+function subscribeRoom(){if(!room)return;clearRoomSubscription();roomChannel=supabaseClient.channel('fantasy-room-'+room.id).on('postgres_changes',{event:'UPDATE',schema:'public',table:'rooms',filter:'id=eq.'+room.id},payload=>{const row=payload.new;if(!row)return;if(row.pgn!==chess.pgn()||row.status!==room.status){applyRoomState(row);if(row.status==='playing')toast('وصلت نقلة جديدة')}else{room=row;clock.w=Number(row.white_ms);clock.b=Number(row.black_ms)}}).subscribe(status=>{if(status==='SUBSCRIBED')$('connectionLabel').textContent='متصل';else if(status==='CHANNEL_ERROR'||status==='TIMED_OUT')$('connectionLabel').textContent='مشكلة اتصال'})}
+async function authSignup(){const email=$('emailInput').value.trim();const password=$('passwordInput').value;const username=$('usernameInput').value.trim()||'Player';if(!email||password.length<6){toast('اكتب بريدًا صحيحًا وكلمة مرور 6 أحرف على الأقل');return}const {data,error}=await supabaseClient.auth.signUp({email,password,options:{data:{username}}});if(error){toast(error.message);return}if(data.session){toast('تم إنشاء الحساب وتسجيل الدخول');await loadUser(data.user)}else toast('تم إنشاء الحساب. راجع بريدك لتأكيده ثم سجّل الدخول.')}
+async function authLogin(){const email=$('emailInput').value.trim();const password=$('passwordInput').value;if(!email||!password){toast('اكتب البريد وكلمة المرور');return}const {data,error}=await supabaseClient.auth.signInWithPassword({email,password});if(error){toast(error.message);return}await loadUser(data.user);toast('أهلًا بيك في Fantasy Chess')}
+async function loadUser(user){currentUser=user;const {data}=await supabaseClient.from('profiles').select('username').eq('id',user.id).maybeSingle();profile=data||{username:user.user_metadata?.username||user.email?.split('@')[0]||'Player'};$('accountBadge').textContent=profile.username;$('logoutBtn').hidden=false}
+async function logout(){await supabaseClient.auth.signOut();currentUser=null;profile=null;clearRoomSubscription();room=null;mode='none';$('accountBadge').textContent='غير مسجل الدخول';$('logoutBtn').hidden=true;$('modeLabel').textContent='غير محدد';$('connectionLabel').textContent='غير متصل';$('roomCode').textContent='------';$('roomInfo').textContent='لم تنضم إلى غرفة';setStatus('تم تسجيل الخروج.')}
+async function copyRoomCode(){if(!room){toast('أنشئ غرفة أولًا');return}try{await navigator.clipboard.writeText(room.code);toast('تم نسخ كود الغرفة')}catch(e){$('joinCodeInput').value=room.code;toast('انسخ الكود من الخانة يدويًا')}}
+function resign(){if(mode==='online'){toast('الاستسلام أونلاين غير مفعّل في هذه النسخة.');return}if(mode==='none'){toast('ابدأ مباراة الأول');return}clock.running=false;setStatus('انتهت المباراة بالاستسلام.')}
+function handleSquareClick(e){if(dragged){dragged=false;return}const square=e.target.closest('.square')?.dataset.square;if(square)selectSquare(square)}
+$('board').addEventListener('click',handleSquareClick);
+$('board').addEventListener('pointerdown',e=>{const square=e.target.closest('.square')?.dataset.square;if(square){dragFrom=square;dragged=false}});
+document.addEventListener('pointerup',e=>{if(!dragFrom)return;const from=dragFrom;dragFrom=null;const target=document.elementFromPoint(e.clientX,e.clientY)?.closest('.square')?.dataset.square;if(target&&target!==from){dragged=true;makeMove(from,target).finally(()=>setTimeout(()=>{dragged=false},50))}});
+$('newLocalBtn').addEventListener('click',()=>startLocalGame(false));
+$('botBtn').addEventListener('click',()=>startLocalGame(true));
+$('flipBtn').addEventListener('click',()=>{flipped=!flipped;renderBoard()});
+$('undoBtn').addEventListener('click',()=>{if(mode==='online'){toast('التراجع غير متاح في الأونلاين');return}if(chess.undo()){if(mode==='bot'&&chess.turn()==='b')chess.undo();selectedSquare=null;legalTargets=[];renderBoard();renderMoves();updateStatus();clock.lastAt=Date.now()}});
+$('resignBtn').addEventListener('click',resign);
+$('signupBtn').addEventListener('click',authSignup);
+$('loginBtn').addEventListener('click',authLogin);
+$('logoutBtn').addEventListener('click',logout);
+$('createRoomBtn').addEventListener('click',createRoom);
+$('joinRoomBtn').addEventListener('click',joinRoom);
+$('copyCodeBtn').addEventListener('click',copyRoomCode);
+setInterval(renderClock,250);
+(async function init(){if(!window.Chess){setStatus('تعذر تحميل محرك قواعد الشطرنج. تأكد من اتصال الإنترنت.');return}const {data:{session}}=await supabaseClient.auth.getSession();if(session?.user)await loadUser(session.user);supabaseClient.auth.onAuthStateChange((_event,session)=>{if(session?.user)loadUser(session.user);else if(currentUser)logout()});renderBoard();renderMoves();renderClock()})();
 </script>
 </body>
 </html>
