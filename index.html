@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#0d1017">
+<meta name="description" content="Fantasy Chess — العب شطرنج أونلاين مع صحابك أو ضد الكمبيوتر، بتقييم Elo ومراجعة للمباريات."><meta name="theme-color" content="#0d1017">
 <title>Fantasy Chess — العب شطرنج مع صحابك</title>
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
@@ -136,9 +136,12 @@ if(c.stop&&(d>1||!bm))break;list.sort(function(a,b){return b.s-a.s});res={best:b
 if(typeof importScripts==='function'){onmessage=function(e){var d=e.data;postMessage({id:d.id,r:searchRoot(parseFen(d.fen),d)})}}
 </script>
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>
 'use strict';
 const $=id=>document.getElementById(id);
+const SB_URL='https://lruqqbqojymgshaygigk.supabase.co',SB_KEY='sb_publishable_XcUMGdt-ArdQ4X__yltZGg_so2IY3k7';
+let sb=null;try{if(window.supabase&&!SB_KEY.includes('PASTE'))sb=window.supabase.createClient(SB_URL,SB_KEY)}catch(_){sb=null}
 (0,eval)($('core').textContent);
 /* ---------- engine worker ---------- */
 const pend={};let W=null,wid=0;
@@ -156,7 +159,7 @@ const ld=(k,d)=>{try{return Object.assign(d,JSON.parse(localStorage.getItem(k)||
 const USERS=(()=>{try{return JSON.parse(localStorage.getItem('cc_users')||'{}')}catch(_){return{}}})(),ME=localStorage.getItem('cc_session')||'',DISP=ME==='guest'?'ضيف':(USERS[ME]&&USERS[ME].name)||ME,INIT=(USERS[ME]&&USERS[ME].init)||{bullet:800,blitz:800,rapid:800};const RT=ld('cc_glk_'+ME,{bullet:{r:INIT.bullet,g:0},blitz:{r:INIT.blitz,g:0},rapid:{r:INIT.rapid,g:0},w:0,d:0,l:0});const CATN={bullet:'⚡ بوليت',blitz:'🔥 بليتز',rapid:'⏱ رابيد'};
 const catOf=tc=>{const v=tc.split('+').map(Number);if(!v[0])return null;const e=v[0]*60+v[1]*40;return e<180?'bullet':e<600?'blitz':'rapid'};const ratingNow=tc=>{const c=catOf(tc);return c?RT[c]:null};
 
-function settle(score,opp){const c=catOf(G.tc),me=RT[c],g=me.g||0,K=g<30?40:me.r<2400?20:10,diff=Math.max(-400,Math.min(400,opp.r-me.r)),E=1/(1+Math.pow(10,diff/400)),ch=Math.round(K*(score-E));me.r=Math.max(100,me.r+ch);me.g=g+1;if(score===1)RT.w++;else if(score===.5)RT.d++;else RT.l++;try{localStorage.setItem('cc_glk_'+ME,JSON.stringify(RT))}catch(_){}return ch}
+function settle(score,opp){const c=catOf(G.tc),me=RT[c],g=me.g||0,K=g<30?40:me.r<2400?20:10,diff=Math.max(-400,Math.min(400,opp.r-me.r)),E=1/(1+Math.pow(10,diff/400)),ch=Math.round(K*(score-E));me.r=Math.max(100,me.r+ch);me.g=g+1;if(score===1)RT.w++;else if(score===.5)RT.d++;else RT.l++;try{localStorage.setItem('cc_glk_'+ME,JSON.stringify(RT))}catch(_){}cloudRT();return ch}
 const hist=()=>{try{return JSON.parse(localStorage.getItem('cc_hist_'+ME)||'[]')}catch(_){return[]}};
 const saveH=a=>{try{localStorage.setItem('cc_hist_'+ME,JSON.stringify(a.slice(0,60)))}catch(_){}};
 const saveR=()=>{try{localStorage.setItem('cc_elo',JSON.stringify(R0))}catch(_){}};
@@ -188,7 +191,7 @@ function toLobby(){abandon();G.on=false;G.mode='';G.over=null;G.gid++;G.s=parseF
 function finish(res,why){if(G.over)return;const t=res==='d'?'تعادل':res==='w'?'فاز الأبيض':'فاز الأسود';let elo='',ch=null;
 if(G.rated&&G.mode!=='local'&&G.mv.length>=2&&!G.hinted){const opp=G.mode==='bot'?{r:LV[G.lvl].r,rd:50}:O.opp;if(opp){const c=catOf(G.tc);ch=settle(res==='d'?.5:((res==='w')===(G.my===1)?1:0),opp);elo=`تقييم ${CATN[c]}: ${RT[c].r} (${ch>=0?'+':''}${ch})`}}
 G.over={res,why,text:t+' — '+why,elo};G.pop=1;if(G.mode==='bot')chatAdd(0,res==='d'?'تعادل مستحق 🤝':((res==='w')===(G.my===1)?'GG! كنت أحسن مني 👏':'GG! كانت مباراة حلوة 😉'));
-if(G.mv.length>0){const h=hist();G.eid=Date.now();h.unshift({id:G.eid,mode:G.mode,my:G.mode==='local'?0:G.my,res,why,u:G.mv.map(x=>x.u),ch,lv:G.mode==='bot'?LV[G.lvl].n:''});saveH(h)}
+if(G.mv.length>0){const h=hist();G.eid=Date.now();const en={id:G.eid,mode:G.mode,my:G.mode==='local'?0:G.my,res,why,u:G.mv.map(x=>x.u),ch,lv:G.mode==='bot'?LV[G.lvl].n:''};h.unshift(en);saveH(h);cloudGame(en)}
 renderAll()}
 function playMove(m,ext){const s=G.s,c=s.t,k=c===1?'w':'b',now=Date.now();
 if(C.en&&G.mv.length>0){C[k]=Math.max(0,C[k]-(now-C.last)+C.inc)}C.last=now;
@@ -336,8 +339,12 @@ if((G.on&&!G.over)||(O.conn&&O.conn.open)){c.send({t:'declined',why:'مشغول 
 const nm=String(d.nm||'لاعب').slice(0,20),rated=!!d.rated&&!!catOf(d.tc);
 if(!confirm(`${nm} بيتحداك في مباراة ${rated?'ريتد':'انريتد'} (${d.tc.replace('+',' + ')}). تقبل؟`)){c.send({t:'declined',why:'رفض التحدي'});return}
 O.conn=c;O.host=false;O.opp=d.rt&&Number.isFinite(d.rt.r)?{r:d.rt.r}:null;O.oppName=nm;wire(c);c.send({t:'accepted',rt:ratingNow(d.tc),nm:DISP});startGame({mode:'online',my:d.white?-1:1,tc:d.tc,rated})}})})}
+function frOn(c){c.on('data',d=>{if(!d||typeof d!=='object')return;if(d.t==='declined')frMsg('❌ '+String(d.why||'رفض التحدي').slice(0,60));else if(d.t==='accepted'&&FR.ch){O.conn=c;O.host=true;O.opp=d.rt&&Number.isFinite(d.rt.r)?{r:d.rt.r}:null;O.oppName=String(d.nm||'').slice(0,20);wire(c);const x=FR.ch;FR.ch=null;startGame({mode:'online',my:x.w?1:-1,tc:x.tc,rated:x.rated})}})}
+async function frFindDB(k){FR.p=null;FR.ch=null;frMsg('جاري البحث عن '+k+'...');try{const {data:p}=await sb.from('profiles').select('*').eq('username',k).maybeSingle();if(!p)return frMsg('مفيش لاعب بالاسم ده.');const {data:g}=await sb.from('games').select('*').eq('user_id',p.id).order('cid',{ascending:false}).limit(10);FR.k=k;FR.p={nm:p.display||k,rt:p.rt,hist:toHist(g)};FR.m='';renderFr()}catch(_){frMsg('تعذر البحث. جرّب تاني.')}}
+function frChallenge(){const tc=$('ftc').value,w=$('fcol').value==='r'?Math.random()<.5:$('fcol').value==='w',rated=$('frated').value==='1'&&!!catOf(tc);FR.ch={w,tc,rated};const send=c=>{c.send({t:'challenge',tc,white:w,rated,rt:ratingNow(tc),nm:DISP});frMsg('⏳ بانتظار رد '+FR.p.nm+'...')};
+if(FR.c&&FR.c.open)return send(FR.c);if(!PP)return frMsg('لازم تكون مسجل دخول بحساب إنجليزي عشان تبعت تحدي.');const k=FR.k||(FR.q||'').trim().toLowerCase();frMsg('جاري الاتصال بصاحبك...');FR.busy=1;const c=FR.c=PP.connect('fc-'+k,{reliable:true}),to=setTimeout(()=>{if(FR.busy){FR.busy=0;frMsg('صاحبك مش أونلاين دلوقتي — التحدي محتاج يكون فاتح اللعبة.')}},7000);c.on('open',()=>{FR.busy=0;clearTimeout(to);send(c)});frOn(c)}
 function frMsg(t){FR.m=t;if(view==='fr')renderFr()}
-function frFind(){const old=$('frIn');if(old)FR.q=old.value;const k=FR.q.trim().toLowerCase();if(!k)return;
+function frFind(){const old=$('frIn');if(old)FR.q=old.value;const k=FR.q.trim().toLowerCase();if(!k)return;if(sb)return frFindDB(k);
 if(!PP)return frMsg(ME&&ME!=='guest'?'خدمة الأصدقاء مش متاحة دلوقتي (تأكد من الإنترنت وإن اسم حسابك إنجليزي).':'سجّل دخول بحساب عشان تستخدم الأصدقاء.');if(k===ME)return frMsg('ده حسابك إنت 😄');
 try{FR.c&&FR.c.close()}catch(_){}FR.p=null;FR.ch=null;FR.busy=1;frMsg('جاري البحث عن '+k+'...');const c=FR.c=PP.connect('fc-'+k,{reliable:true});
 const to=setTimeout(()=>{if(FR.busy){FR.busy=0;frMsg('مفيش رد — اللاعب مش أونلاين أو الاسم غلط.')}},8000);
@@ -352,13 +359,24 @@ if(p){const r=p.rt||{};h+=`<h2 style="margin-top:14px">🟢 ${esc(p.nm)}</h2><di
 <div class="row" style="margin-top:10px"><label>لونك<select id="fcol"><option value="w">أبيض</option><option value="b">أسود</option><option value="r">عشوائي</option></select></label><label>الوقت<select id="ftc">${$('tc').innerHTML}</select></label></div><label>النوع<select id="frated"><option value="1">ريتد</option><option value="0">انريتد</option></select></label><button class="btn pri" id="frCh" style="width:100%">⚔️ ابعت تحدي</button>
 <h2 style="margin-top:14px">آخر مبارياته</h2>`+(p.hist.length?p.hist.map((e,i)=>{const w=e.res==='d'?'تعادل':e.my===0?(e.res==='w'?'فاز الأبيض':'فاز الأسود'):((e.res==='w')===(e.my===1)?'فوز':'خسارة'),c=w==='فوز'?'#81b64c':w==='خسارة'?'#e5594f':'#8f9bb3';return `<div class="hrow"><div><span class="chip" style="background:${c}33;color:${c}">${esc(w)}</span>${e.mode==='bot'?'ضد بوت':e.mode==='online'?'أونلاين':'نفس الجهاز'}<br><small>${Array.isArray(e.u)?Math.ceil(e.u.length/2):0} نقلة · ${esc(e.why||'')}</small></div><button data-fr="${i}">مراجعة</button></div>`}).join(''):'<div class="mu">مفيش مباريات لسه.</div>')}
 el.innerHTML=h;if($('ftc'))$('ftc').value=$('tc').value}
-$('vFr').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='frGo')frFind();else if(b.id==='frCh'){const tc=$('ftc').value,w=$('fcol').value==='r'?Math.random()<.5:$('fcol').value==='w',rated=$('frated').value==='1'&&!!catOf(tc);if(!FR.c||!FR.c.open)return frMsg('الاتصال مقفول، ابحث تاني.');FR.ch={w,tc,rated};FR.c.send({t:'challenge',tc,white:w,rated,rt:ratingNow(tc),nm:DISP});frMsg('⏳ بانتظار رد '+FR.p.nm+'...')}
+$('vFr').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='frGo')frFind();else if(b.id==='frCh')frChallenge();
 else if(b.dataset.fr!=null){const x=FR.p.hist[+b.dataset.fr];if(x&&Array.isArray(x.u))openReview({id:'fr'+x.id,u:x.u.filter(s=>typeof s==='string'&&/^[a-h][1-8][a-h][1-8][qrbn]?$/.test(s)).slice(0,300),my:x.my,res:x.res,why:x.why,mode:x.mode,rev:null},true)}};
 $('vFr').onkeydown=e=>{if(e.key==='Enter'&&e.target.id==='frIn')frFind()};
-$('meN').textContent=DISP;$('outBtn').onclick=()=>{localStorage.removeItem('cc_session');location.reload()};if(!ME)$('auth').classList.remove('hidden');
+$('meN').textContent=DISP;$('outBtn').onclick=async()=>{try{sb&&await sb.auth.signOut()}catch(_){}localStorage.removeItem('cc_session');location.reload()};if(!ME)$('auth').classList.remove('hidden');
+async function cloudUser(){try{const r=await sb.auth.getSession();return r.data.session&&r.data.session.user}catch(_){return null}}
+async function cloudRT(){if(!sb||!ME||ME==='guest')return;try{const u=await cloudUser();if(u)await sb.from('profiles').update({rt:RT}).eq('id',u.id)}catch(_){}}
+async function cloudGame(e){if(!sb||!ME||ME==='guest')return;try{const u=await cloudUser();if(u)await sb.from('games').insert({user_id:u.id,cid:e.id,mode:e.mode,my:e.my,res:e.res,why:e.why,u:e.u,lv:e.lv||'',ch:e.ch==null?null:e.ch})}catch(_){}}
+const toHist=g=>(g||[]).map(x=>({id:x.cid,mode:x.mode,my:x.my,res:x.res,why:x.why,u:x.u,lv:x.lv,ch:x.ch}));
+async function aGoSB(){const u=$('aU').value.trim().slice(0,20),p=$('aP').value,k=u.toLowerCase();if(!/^[A-Za-z0-9_]{3,20}$/.test(u)||p.length<6||k==='guest')return $('aMsg').textContent='الاسم إنجليزي/أرقام/_ (3-20) والباسورد 6 حروف على الأقل.';$('aMsg').textContent='لحظة...';const email=k+'@fantasy-chess.app';
+try{if(aMode==='up'){const cl=v=>Math.max(400,Math.min(3000,+v||800)),init={bullet:cl($('aB').value),blitz:cl($('aZ').value),rapid:cl($('aR').value)},{data,error}=await sb.auth.signUp({email,password:p});if(error)throw error;if(!data.session)throw new Error('لازم تقفل Confirm email من إعدادات Supabase.');
+const rt={bullet:{r:init.bullet,g:0},blitz:{r:init.blitz,g:0},rapid:{r:init.rapid,g:0},w:0,d:0,l:0},r2=await sb.from('profiles').insert({id:data.user.id,username:k,display:u,rt});if(r2.error)throw new Error(r2.error.code==='23505'?'الاسم ده مستخدم.':r2.error.message);
+localStorage.setItem('cc_glk_'+k,JSON.stringify(rt));localStorage.setItem('cc_hist_'+k,'[]');USERS[k]={name:u,init}}
+else{const {data,error}=await sb.auth.signInWithPassword({email,password:p});if(error)throw new Error('الاسم أو الباسورد غلط.');const {data:pr}=await sb.from('profiles').select('*').eq('id',data.user.id).maybeSingle();if(!pr)throw new Error('الحساب مالوش ملف. اعمل حساب جديد.');
+const {data:g}=await sb.from('games').select('*').eq('user_id',pr.id).order('cid',{ascending:false}).limit(60);localStorage.setItem('cc_glk_'+k,JSON.stringify(pr.rt));localStorage.setItem('cc_hist_'+k,JSON.stringify(toHist(g)));USERS[k]={name:pr.display,init:{bullet:800,blitz:800,rapid:800}}}
+localStorage.setItem('cc_users',JSON.stringify(USERS));localStorage.setItem('cc_session',k);location.reload()}catch(e){$('aMsg').textContent=String(e.message||e)}}
 let aMode='in';const hsh=async s=>{try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}catch(_){let k=5381;for(const c of s)k=(k*33^c.charCodeAt(0))>>>0;return'x'+k}};
 $('aTabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;aMode=b.dataset.m;[...$('aTabs').children].forEach(x=>x.classList.toggle('on',x===b));$('aReg').classList.toggle('hidden',aMode!=='up');$('aGo').textContent=aMode==='up'?'إنشاء الحساب':'دخول'};
-$('aGo').onclick=async()=>{const u=$('aU').value.trim().slice(0,20),p=$('aP').value,k=u.toLowerCase();if(u.length<3||p.length<4||k==='guest')return $('aMsg').textContent='الاسم 3 حروف على الأقل والباسورد 4 حروف.';
+$('aGo').onclick=async()=>{if(sb)return aGoSB();const u=$('aU').value.trim().slice(0,20),p=$('aP').value,k=u.toLowerCase();if(u.length<3||p.length<4||k==='guest')return $('aMsg').textContent='الاسم 3 حروف على الأقل والباسورد 4 حروف.';
 if(aMode==='up'){if(!/^[A-Za-z0-9_]{3,20}$/.test(u))return $('aMsg').textContent='الاسم إنجليزي أو أرقام أو _ بس (3-20) عشان صحابك يقدروا يلاقوك.';if(USERS[k])return $('aMsg').textContent='الاسم ده مستخدم.';const cl=v=>Math.max(400,Math.min(3000,+v||800)),salt=Math.random().toString(36).slice(2);USERS[k]={name:u,salt,h:await hsh(salt+p),init:{bullet:cl($('aB').value),blitz:cl($('aZ').value),rapid:cl($('aR').value)}};localStorage.setItem('cc_users',JSON.stringify(USERS))}
 else{const x=USERS[k];if(!x||x.h!==await hsh(x.salt+p))return $('aMsg').textContent='الاسم أو الباسورد غلط.'}localStorage.setItem('cc_session',k);location.reload()};
 $('aGuest').onclick=()=>{localStorage.setItem('cc_session','guest');location.reload()};
